@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>IKAAP Chart | Sankey dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('index') }}" aria-label="IKAAP Chart home">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" role="presentation">
+                    <path d="M7 9h6l6 7h6M7 23h6l6-7" />
+                    <circle cx="7" cy="9" r="2.2" />
+                    <circle cx="7" cy="23" r="2.2" />
+                    <circle cx="25" cy="16" r="2.2" />
+                </svg>
+            </span>
+            <span class="brand-lockup"><span class="brand-name">IKAAP</span><span class="brand-divider"></span><span class="brand-label">CHART</span></span>
+        </a>
+        <div class="topbar-note"><span class="status-dot"></span> Sankey visualization studio</div>
+    </header>
+
+    <main class="page-shell">
+        {% if not filename %}
+        <section class="welcome">
+            <div class="eyebrow"><span class="eyebrow-line"></span> MAKE THE CONNECTIONS CLEAR</div>
+            <h1>See where your<br><span>data flows.</span></h1>
+            <p class="intro">Turn a spreadsheet into an interactive Sankey diagram. Upload your data and explore the paths between things.</p>
+            <form class="upload-card" action="{{ url_for('index') }}" method="post" enctype="multipart/form-data">
+                <label class="upload-drop" for="file-input">
+                    <span class="upload-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3"/></svg>
+                    </span>
+                    <span class="upload-copy"><strong>Drop your file here</strong><span>or <span class="browse-link">browse files</span></span></span>
+                    <span class="file-types">CSV · XLSX · XLS<br>UP TO 32 MB</span>
+                </label>
+                <input id="file-input" name="file" type="file" accept=".csv,.xlsx,.xls" required>
+                <div class="upload-footer">
+                    <span id="file-name">Your data stays in this app.</span>
+                    <button class="button button-primary" type="submit">Build dashboard <span aria-hidden="true">→</span></button>
+                </div>
+            </form>
+            <div class="welcome-foot"><span>01</span> UPLOAD <i></i><span>02</span> CHOOSE YOUR COLUMNS <i></i><span>03</span> EXPLORE THE FLOW</div>
+        </section>
+        {% else %}
+        <section class="dashboard">
+            <div class="dashboard-heading">
+                <div>
+                    <div class="eyebrow"><span class="eyebrow-line"></span> YOUR DATA, IN MOTION</div>
+                    <h1>Sankey <span>overview</span></h1>
+                    <p class="file-caption"><span class="file-badge">CSV</span> {{ filename }}</p>
+                </div>
+                <form action="{{ url_for('index') }}" method="post" enctype="multipart/form-data" class="replace-form">
+                    <label class="button button-secondary" for="replace-file">↑ Replace file</label>
+                    <input id="replace-file" name="file" type="file" accept=".csv,.xlsx,.xls" required>
+                    <button class="replace-submit" type="submit" aria-label="Upload replacement file"></button>
+                </form>
+            </div>
+
+            <section class="control-panel" aria-label="Diagram settings">
+                <div class="control-title">
+                    <div class="control-glyph" aria-hidden="true">⌘</div>
+                    <div><h2>Shape your view</h2><p>Choose the fields that define your flow.</p></div>
+                </div>
+                <label class="field" id="sheet-field" hidden>
+                    <span>WORKSHEET</span>
+                    <select id="sheet-select"></select>
+                </label>
+                <label class="field">
+                    <span>FROM · SOURCE</span>
+                    <select id="source-select"></select>
+                </label>
+                <label class="field">
+                    <span>TO · TARGET</span>
+                    <select id="target-select"></select>
+                </label>
+                <label class="field">
+                    <span>FLOW · VALUE</span>
+                    <select id="value-select"></select>
+                </label>
+                <label class="field" id="plant-field" hidden>
+                    <span>PLANT FILTER</span>
+                    <select id="plant-select"><option value="">All plants</option></select>
+                </label>
+                <label class="field" id="material-field" hidden>
+                    <span>MATERIAL FILTER</span>
+                    <select id="material-select"><option value="">All materials</option></select>
+                </label>
+            </section>
+
+            <section class="chart-card" aria-labelledby="overall-title">
+                <div class="chart-heading">
+                    <div><div class="section-kicker">FLOW MAP</div><h2 id="overall-title">Overall flow</h2></div>
+                    <div class="chart-legend"><span></span> Flow volume</div>
+                </div>
+                <div class="chart-wrap" id="overall-chart"><div class="empty-chart">Choose source, target, and value columns to draw your flow.</div></div>
+                <div class="chart-foot"><span id="flow-summary">Select fields to visualize your data.</span><button class="text-button" id="download-svg" type="button">Download SVG <span aria-hidden="true">↗</span></button></div>
+            </section>
+
+            <section class="detail-grid" id="detail-grid">
+                <article class="chart-card detail-card" id="plant-card" hidden>
+                    <div class="chart-heading"><div><div class="section-kicker">PLANT BREAKDOWN</div><h2>Plant flow</h2></div></div>
+                    <div class="chart-wrap" id="plant-chart"><div class="empty-chart">Select a plant to explore this flow.</div></div>
+                </article>
+                <article class="chart-card detail-card" id="material-card" hidden>
+                    <div class="chart-heading"><div><div class="section-kicker">MATERIAL BREAKDOWN</div><h2>Material flow</h2></div></div>
+                    <div class="chart-wrap" id="material-chart"><div class="empty-chart">Select a material to explore this flow.</div></div>
+                </article>
+            </section>
+
+            <details class="data-preview">
+                <summary><span><span class="section-kicker">SOURCE FILE</span><strong>Preview your data</strong></span><span class="preview-chevron">⌄</span></summary>
+                <div class="table-wrap" id="table-preview"></div>
+            </details>
+        </section>
+        {% endif %}
+        {% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+        <footer class="page-footer"><span>IKAAP CHART</span><span>Turn your data into direction.</span></footer>
+    </main>
+
+    {% if filename %}
+    <script id="dataset" type="application/json">{{ sheets|tojson }}</script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="https://d3js.org/d3-collection.v1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-sankey-circular@0.34.0/dist/d3-sankey-circular.js"></script>
+    <script>
+        document.getElementById("replace-file").addEventListener("change", event => {
+            if (event.target.files.length) event.target.form.submit();
+        });
+    </script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+    {% else %}
+    <script>
+        const fileInput = document.getElementById("file-input");
+        fileInput.addEventListener("change", () => {
+            document.getElementById("file-name").textContent =
+                fileInput.files.length ? fileInput.files[0].name : "Your data stays in this app.";
+        });
+        document.querySelector(".upload-drop").addEventListener("dragover", event => {
+            event.preventDefault();
+            event.currentTarget.classList.add("is-dragging");
+        });
+        document.querySelector(".upload-drop").addEventListener("dragleave", event => {
+            event.currentTarget.classList.remove("is-dragging");
+        });
+        document.querySelector(".upload-drop").addEventListener("drop", event => {
+            event.preventDefault();
+            event.currentTarget.classList.remove("is-dragging");
+            if (event.dataTransfer.files.length) {
+                fileInput.files = event.dataTransfer.files;
+                fileInput.dispatchEvent(new Event("change"));
+            }
+        });
+        const replaceInput = document.getElementById("replace-file");
+        if (replaceInput) {
+            replaceInput.addEventListener("change", () => {
+                if (replaceInput.files.length) replaceInput.form.submit();
+            });
+        }
+    </script>
+    {% endif %}
+</body>
+</html>
